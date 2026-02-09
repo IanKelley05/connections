@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connections</title>
+    <style>
+        /* CSS STYLES */
+        body {
+            font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            background-color: #fff;
+            color: #000;
+            overflow-x: hidden; /* Prevent scrollbars when button moves */
+        }
+
+        h1 {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            margin-bottom: 30px;
+            font-size: 14px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        /* GRID */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background-color: #efefe6;
+            border-radius: 6px;
+            aspect-ratio: 4/3; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.1s;
+            font-size: clamp(12px, 4vw, 18px); 
+            text-align: center;
+            padding: 5px;
+        }
+
+        .card.selected {
+            background-color: #5a594e;
+            color: white;
+        }
+
+        /* SOLVED ROWS */
+        .solved-row {
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s;
+        }
+
+        .solved-heading {
+            font-weight: 700;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .solved-words {
+            font-weight: 400;
+            font-size: 16px;
+        }
+
+        /* COLORS */
+        .yellow { background-color: #f9df6d; }
+        .green { background-color: #a0c35a; }
+        .blue { background-color: #b0c4ef; }
+        .purple { background-color: #ba81c5; }
+
+        /* CONTROLS */
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border-radius: 30px;
+            border: 1px solid #000;
+            background: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #f0f0f0;
+        }
+
+        button.submit {
+            background-color: #000;
+            color: white;
+            border: 1px solid #000;
+        }
+        
+        button.submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .mistakes {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .circle {
+            width: 12px;
+            height: 12px;
+            background-color: #5a594e;
+            border-radius: 50%;
+        }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(255,255,255,0.98);
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            text-align: center;
+        }
+
+        .modal h2 {
+            font-size: 40px;
+            margin-bottom: 30px;
+            color: #d12e2e;
+        }
+
+        .button-wrapper {
+            position: relative;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            align-items: center;
+            height: 100px; /* Gives space for movement */
+            width: 100%;
+        }
+
+        .heart-btn {
+            background-color: #d12e2e;
+            color: white;
+            border: none;
+            font-size: 20px;
+            padding: 15px 40px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            z-index: 101;
+        }
+        
+        .heart-btn:hover {
+            transform: scale(1.1);
+            background-color: #b01b1b;
+        }
+
+        /* Specific style for the No button to allow it to move freely */
+        #no-btn {
+            position: relative; 
+            transition: all 0.1s ease; /* Makes the teleport snap snappy */
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Connections</h1>
+    <div class="subtitle">Create four groups of four!</div>
+
+    <div class="game-container">
+        <div id="solved-container"></div>
+
+        <div class="grid" id="grid"></div>
+
+        <div class="mistakes">
+            Mistakes remaining: 
+            <span id="bubbles" style="display:flex; gap:5px; margin-left:5px;">
+                <div class="circle"></div><div class="circle"></div><div class="circle"></div><div class="circle"></div>
+            </span>
+        </div>
+
+        <div class="controls">
+            <button onclick="shuffleGrid()">Shuffle</button>
+            <button onclick="deselectAll()">Deselect all</button>
+            <button class="submit" id="submit-btn" onclick="checkAnswer()">Submit</button>
+        </div>
+    </div>
+
+    <div class="modal" id="valentineModal">
+        <h2>Will you be my Valentine?</h2>
+        <div class="button-wrapper">
+            <button class="heart-btn" onclick="acceptProposal()">YES</button>
+            <button class="heart-btn" id="no-btn">No</button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME DATA ---
+        const categories = [
+            {
+                title: "WILL",
+                color: "yellow",
+                items: ["SMITH", "FERRELL", "ARNETT", "RIKER"] 
+            },
+            {
+                title: "BE",
+                color: "green",
+                items: ["AM", "IS", "ARE", "WAS"]
+            },
+            {
+                title: "MINE",
+                color: "blue",
+                items: ["CRAFT", "SWEEPER", "SHAFT", "FIELD"]
+            },
+            {
+                title: "YOU",
+                color: "purple",
+                items: ["EWE", "YEW", "U", "YU"]
+            }
+        ];
+
+        // --- GAME STATE ---
+        let gridItems = [];
+        let selectedItems = [];
+        let mistakes = 4;
+        let solvedCount = 0;
+
+        // Initialize Game
+        function initGame() {
+            categories.forEach(cat => {
+                cat.items.forEach(word => {
+                    gridItems.push({ word: word, group: cat.title, color: cat.color, members: cat.items });
+                });
+            });
+            shuffleArray(gridItems);
+            renderGrid();
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function renderGrid() {
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+            gridItems.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerText = item.word;
+                card.onclick = () => toggleSelection(index, card);
+                if (selectedItems.includes(index)) {
+                    card.classList.add('selected');
+                }
+                gridEl.appendChild(card);
+            });
+        }
+
+        function toggleSelection(index, cardEl) {
+            if (selectedItems.includes(index)) {
+                selectedItems = selectedItems.filter(i => i !== index);
+                cardEl.classList.remove('selected');
+            } else {
+                if (selectedItems.length < 4) {
+                    selectedItems.push(index);
+                    cardEl.classList.add('selected');
+                }
+            }
+        }
+
+        function deselectAll() {
+            selectedItems = [];
+            renderGrid();
+        }
+
+        function shuffleGrid() {
+            shuffleArray(gridItems);
+            selectedItems = [];
+            renderGrid();
+        }
+
+        function checkAnswer() {
+            if (selectedItems.length !== 4) return;
+            const selectedObjects = selectedItems.map(i => gridItems[i]);
+            const firstGroup = selectedObjects[0].group;
+            const allMatch = selectedObjects.every(obj => obj.group === firstGroup);
+
+            if (allMatch) {
+                handleCorrect(firstGroup, selectedObjects[0].color, selectedObjects[0].members);
+            } else {
+                handleMistake();
+            }
+        }
+
+        function handleCorrect(groupName, color, members) {
+            gridItems = gridItems.filter(item => item.group !== groupName);
+            selectedItems = [];
+            renderGrid();
+
+            const solvedContainer = document.getElementById('solved-container');
+            const solvedRow = document.createElement('div');
+            solvedRow.className = `solved-row ${color}`;
+            solvedRow.innerHTML = `
+                <div class="solved-heading">${groupName}</div>
+                <div class="solved-words">${members.join(', ')}</div>
+            `;
+            solvedContainer.appendChild(solvedRow);
+
+            solvedCount++;
+            
+            if (solvedCount === 4) {
+                setTimeout(() => {
+                    document.getElementById('valentineModal').style.display = 'flex';
+                }, 1000);
+            }
+        }
+
+        function handleMistake() {
+            mistakes--;
+            const bubbles = document.querySelectorAll('.circle');
+            if (bubbles.length > mistakes) {
+                bubbles[bubbles.length - 1 - mistakes].style.backgroundColor = 'transparent';
+                bubbles[bubbles.length - 1 - mistakes].style.border = '1px solid #5a594e';
+            }
+            
+            const cards = document.querySelectorAll('.card.selected');
+            cards.forEach(c => {
+                c.style.animation = "shake 0.5s";
+                setTimeout(() => c.style.animation = "", 500);
+            });
+            
+            if (mistakes === 0) {
+                alert("Game Over! (Refresh to try again)");
+                location.reload();
+            }
+        }
+        
+        function acceptProposal() {
+            const modal = document.getElementById('valentineModal');
+            modal.innerHTML = '<h1>💖 YAY! 💖</h1><p>Happy Valentine\'s Day!</p>';
+            
+            // Optional: Trigger confetti here if you added a library
+        }
+
+        // --- RUNAWAY BUTTON LOGIC ---
+        const noBtn = document.getElementById('no-btn');
+        
+        // Make it move on hover (desktop)
+        noBtn.addEventListener('mouseover', moveButton);
+        
+        // Make it move on touch (mobile) - this happens before the 'click' can register
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // prevents the click from happening
+            moveButton();
+        });
+
+        function moveButton() {
+            // Get window dimensions
+            const maxX = window.innerWidth - noBtn.offsetWidth - 20; // 20px buffer
+            const maxY = window.innerHeight - noBtn.offsetHeight - 20;
+
+            const randomX = Math.random() * maxX;
+            const randomY = Math.random() * maxY;
+
+            noBtn.style.position = 'fixed'; // Switch to fixed positioning
+            noBtn.style.left = randomX + 'px';
+            noBtn.style.top = randomY + 'px';
+        }
+
+        // Add shake animation style dynamically
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `
+            @keyframes shake {
+                0% { transform: translateX(0); }
+                25% { transform: translateX(-5px); }
+                50% { transform: translateX(5px); }
+                75% { transform: translateX(-5px); }
+                100% { transform: translateX(0); }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+        initGame();
+    </script>
+</body>
+</html>

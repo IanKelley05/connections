@@ -15,7 +15,12 @@
             padding: 20px;
             background-color: #fff;
             color: #000;
-            overflow-x: hidden; /* Prevent scrollbars when button moves */
+            overflow-x: hidden;
+        }
+
+        /* Screen Shake Animation Class */
+        .shake-screen {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
         }
 
         h1 {
@@ -93,11 +98,11 @@
             font-size: 16px;
         }
 
-        /* COLORS */
-        .yellow { background-color: #f9df6d; }
-        .green { background-color: #a0c35a; }
-        .blue { background-color: #b0c4ef; }
-        .purple { background-color: #ba81c5; }
+        /* COLORS - Difficulty Order */
+        .yellow { background-color: #f9df6d; } /* Level 1: WILL */
+        .green { background-color: #a0c35a; }  /* Level 2: YOU */
+        .blue { background-color: #b0c4ef; }   /* Level 3: BE */
+        .purple { background-color: #ba81c5; } /* Level 4: MINE */
 
         /* CONTROLS */
         .controls {
@@ -171,7 +176,7 @@
             gap: 20px;
             justify-content: center;
             align-items: center;
-            height: 100px; /* Gives space for movement */
+            height: 100px;
             width: 100%;
         }
 
@@ -182,8 +187,9 @@
             font-size: 20px;
             padding: 15px 40px;
             cursor: pointer;
-            transition: transform 0.2s, background-color 0.2s;
+            transition: transform 0.2s;
             z-index: 101;
+            border-radius: 8px; /* Added slight radius for better look */
         }
         
         .heart-btn:hover {
@@ -191,15 +197,21 @@
             background-color: #b01b1b;
         }
 
-        /* Specific style for the No button to allow it to move freely */
         #no-btn {
             position: relative; 
-            transition: all 0.1s ease; /* Makes the teleport snap snappy */
+            transition: all 0.1s ease;
         }
 
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-4px, 0, 0); }
+            20%, 80% { transform: translate3d(5px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+            40%, 60% { transform: translate3d(8px, 0, 0); }
         }
     </style>
 </head>
@@ -237,6 +249,7 @@
 
     <script>
         // --- GAME DATA ---
+        // Categories updated to match: WILL -> YOU -> BE -> MINE (Yellow->Green->Blue->Purple)
         const categories = [
             {
                 title: "WILL",
@@ -244,19 +257,19 @@
                 items: ["SMITH", "FERRELL", "ARNETT", "RIKER"] 
             },
             {
-                title: "BE",
+                title: "YOU",
                 color: "green",
+                items: ["EWE", "YEW", "U", "YU"]
+            },
+            {
+                title: "BE",
+                color: "blue",
                 items: ["AM", "IS", "ARE", "WAS"]
             },
             {
                 title: "MINE",
-                color: "blue",
-                items: ["CRAFT", "SWEEPER", "SHAFT", "FIELD"]
-            },
-            {
-                title: "YOU",
                 color: "purple",
-                items: ["EWE", "YEW", "U", "YU"]
+                items: ["CRAFT", "SWEEPER", "SHAFT", "FIELD"]
             }
         ];
 
@@ -366,11 +379,11 @@
                 bubbles[bubbles.length - 1 - mistakes].style.border = '1px solid #5a594e';
             }
             
-            const cards = document.querySelectorAll('.card.selected');
-            cards.forEach(c => {
-                c.style.animation = "shake 0.5s";
-                setTimeout(() => c.style.animation = "", 500);
-            });
+            // Screen Shake Effect
+            document.body.classList.add('shake-screen');
+            setTimeout(() => {
+                document.body.classList.remove('shake-screen');
+            }, 500);
             
             if (mistakes === 0) {
                 alert("Game Over! (Refresh to try again)");
@@ -381,47 +394,28 @@
         function acceptProposal() {
             const modal = document.getElementById('valentineModal');
             modal.innerHTML = '<h1>💖 YAY! 💖</h1><p>Happy Valentine\'s Day!</p>';
-            
-            // Optional: Trigger confetti here if you added a library
         }
 
         // --- RUNAWAY BUTTON LOGIC ---
         const noBtn = document.getElementById('no-btn');
         
-        // Make it move on hover (desktop)
         noBtn.addEventListener('mouseover', moveButton);
-        
-        // Make it move on touch (mobile) - this happens before the 'click' can register
         noBtn.addEventListener('touchstart', (e) => {
-            e.preventDefault(); // prevents the click from happening
+            e.preventDefault(); 
             moveButton();
         });
 
         function moveButton() {
-            // Get window dimensions
-            const maxX = window.innerWidth - noBtn.offsetWidth - 20; // 20px buffer
+            const maxX = window.innerWidth - noBtn.offsetWidth - 20;
             const maxY = window.innerHeight - noBtn.offsetHeight - 20;
 
             const randomX = Math.random() * maxX;
             const randomY = Math.random() * maxY;
 
-            noBtn.style.position = 'fixed'; // Switch to fixed positioning
+            noBtn.style.position = 'fixed';
             noBtn.style.left = randomX + 'px';
             noBtn.style.top = randomY + 'px';
         }
-
-        // Add shake animation style dynamically
-        const styleSheet = document.createElement("style");
-        styleSheet.innerText = `
-            @keyframes shake {
-                0% { transform: translateX(0); }
-                25% { transform: translateX(-5px); }
-                50% { transform: translateX(5px); }
-                75% { transform: translateX(-5px); }
-                100% { transform: translateX(0); }
-            }
-        `;
-        document.head.appendChild(styleSheet);
 
         initGame();
     </script>

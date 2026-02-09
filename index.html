@@ -18,7 +18,7 @@
             overflow-x: hidden;
         }
 
-        /* Screen Shake Animation Class */
+        /* Screen Shake Animation */
         .shake-screen {
             animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
         }
@@ -85,6 +85,8 @@
             justify-content: center;
             align-items: center;
             animation: fadeIn 0.5s;
+            /* Default order for un-sorted state */
+            order: 0; 
         }
 
         .solved-heading {
@@ -98,11 +100,11 @@
             font-size: 16px;
         }
 
-        /* COLORS - Difficulty Order */
-        .yellow { background-color: #f9df6d; } /* Level 1: WILL */
-        .green { background-color: #a0c35a; }  /* Level 2: YOU */
-        .blue { background-color: #b0c4ef; }   /* Level 3: BE */
-        .purple { background-color: #ba81c5; } /* Level 4: MINE */
+        /* COLORS */
+        .yellow { background-color: #f9df6d; }
+        .green { background-color: #a0c35a; }
+        .blue { background-color: #b0c4ef; }
+        .purple { background-color: #ba81c5; }
 
         /* CONTROLS */
         .controls {
@@ -150,24 +152,37 @@
             border-radius: 50%;
         }
 
-        /* MODAL */
+        /* --- FANCY MODAL --- */
         .modal {
             display: none;
             position: fixed;
             top: 0; left: 0;
             width: 100%; height: 100%;
-            background: rgba(255,255,255,0.98);
+            /* Romantic Gradient */
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
             justify-content: center;
             align-items: center;
             flex-direction: column;
             z-index: 100;
             text-align: center;
+            animation: popIn 0.5s ease-out;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 102;
+            max-width: 90%;
         }
 
         .modal h2 {
             font-size: 40px;
             margin-bottom: 30px;
             color: #d12e2e;
+            font-family: 'Georgia', serif; /* More romantic font */
         }
 
         .button-wrapper {
@@ -176,7 +191,7 @@
             gap: 20px;
             justify-content: center;
             align-items: center;
-            height: 100px;
+            height: 80px;
             width: 100%;
         }
 
@@ -184,24 +199,51 @@
             background-color: #d12e2e;
             color: white;
             border: none;
-            font-size: 20px;
+            font-size: 24px;
             padding: 15px 40px;
             cursor: pointer;
-            transition: transform 0.2s;
-            z-index: 101;
-            border-radius: 8px; /* Added slight radius for better look */
+            border-radius: 50px;
+            box-shadow: 0 5px 15px rgba(209, 46, 46, 0.4);
+            transition: all 0.3s ease;
+            z-index: 103;
         }
         
+        /* Pulse animation for Yes button */
+        .heart-btn.yes {
+            animation: pulse 2s infinite;
+        }
+
         .heart-btn:hover {
             transform: scale(1.1);
-            background-color: #b01b1b;
+            background-color: #ff4757;
         }
 
         #no-btn {
+            background-color: #888;
             position: relative; 
-            transition: all 0.1s ease;
+            font-size: 18px;
+            padding: 15px 30px;
         }
 
+        /* Floating Hearts Background */
+        .bg-hearts {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+            z-index: 101;
+            pointer-events: none;
+        }
+
+        .bg-heart {
+            position: absolute;
+            top: -10%;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 2rem;
+            animation: floatDown linear infinite;
+        }
+
+        /* ANIMATIONS */
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -213,6 +255,23 @@
             30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
             40%, 60% { transform: translate3d(8px, 0, 0); }
         }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(209, 46, 46, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(209, 46, 46, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(209, 46, 46, 0); }
+        }
+
+        @keyframes floatDown {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
     </style>
 </head>
 <body>
@@ -240,36 +299,42 @@
     </div>
 
     <div class="modal" id="valentineModal">
-        <h2>Will you be my Valentine?</h2>
-        <div class="button-wrapper">
-            <button class="heart-btn" onclick="acceptProposal()">YES</button>
-            <button class="heart-btn" id="no-btn">No</button>
+        <div class="bg-hearts" id="heartsContainer"></div>
+        <div class="modal-content">
+            <h2>Will you be my Valentine?</h2>
+            <div class="button-wrapper">
+                <button class="heart-btn yes" onclick="acceptProposal()">YES</button>
+                <button class="heart-btn" id="no-btn">No</button>
+            </div>
         </div>
     </div>
 
     <script>
         // --- GAME DATA ---
-        // Categories updated to match: WILL -> YOU -> BE -> MINE (Yellow->Green->Blue->Purple)
         const categories = [
             {
                 title: "WILL",
                 color: "yellow",
-                items: ["SMITH", "FERRELL", "ARNETT", "RIKER"] 
+                items: ["SMITH", "FERRELL", "ARNETT", "RIKER"],
+                order: 1 // For sorting later
             },
             {
                 title: "YOU",
                 color: "green",
-                items: ["EWE", "YEW", "U", "YU"]
+                items: ["EWE", "YEW", "U", "YU"],
+                order: 2
             },
             {
                 title: "BE",
                 color: "blue",
-                items: ["AM", "IS", "ARE", "WAS"]
+                items: ["AM", "IS", "ARE", "WAS"],
+                order: 3
             },
             {
                 title: "MINE",
                 color: "purple",
-                items: ["CRAFT", "SWEEPER", "SHAFT", "FIELD"]
+                items: ["CRAFT", "SWEEPER", "SHAFT", "FIELD"],
+                order: 4
             }
         ];
 
@@ -278,16 +343,18 @@
         let selectedItems = [];
         let mistakes = 4;
         let solvedCount = 0;
+        let solvedRowsData = []; // To track solved rows for sorting
 
         // Initialize Game
         function initGame() {
             categories.forEach(cat => {
                 cat.items.forEach(word => {
-                    gridItems.push({ word: word, group: cat.title, color: cat.color, members: cat.items });
+                    gridItems.push({ word: word, group: cat.title, color: cat.color, members: cat.items, order: cat.order });
                 });
             });
             shuffleArray(gridItems);
             renderGrid();
+            createFallingHearts();
         }
 
         function shuffleArray(array) {
@@ -342,13 +409,14 @@
             const allMatch = selectedObjects.every(obj => obj.group === firstGroup);
 
             if (allMatch) {
-                handleCorrect(firstGroup, selectedObjects[0].color, selectedObjects[0].members);
+                // Pass the order index to the handler
+                handleCorrect(firstGroup, selectedObjects[0].color, selectedObjects[0].members, selectedObjects[0].order);
             } else {
                 handleMistake();
             }
         }
 
-        function handleCorrect(groupName, color, members) {
+        function handleCorrect(groupName, color, members, orderIndex) {
             gridItems = gridItems.filter(item => item.group !== groupName);
             selectedItems = [];
             renderGrid();
@@ -356,6 +424,8 @@
             const solvedContainer = document.getElementById('solved-container');
             const solvedRow = document.createElement('div');
             solvedRow.className = `solved-row ${color}`;
+            // Store the order index in a data attribute for sorting later
+            solvedRow.dataset.order = orderIndex;
             solvedRow.innerHTML = `
                 <div class="solved-heading">${groupName}</div>
                 <div class="solved-words">${members.join(', ')}</div>
@@ -366,7 +436,7 @@
             
             if (solvedCount === 4) {
                 setTimeout(() => {
-                    document.getElementById('valentineModal').style.display = 'flex';
+                    organizeRows();
                 }, 1000);
             }
         }
@@ -379,7 +449,6 @@
                 bubbles[bubbles.length - 1 - mistakes].style.border = '1px solid #5a594e';
             }
             
-            // Screen Shake Effect
             document.body.classList.add('shake-screen');
             setTimeout(() => {
                 document.body.classList.remove('shake-screen');
@@ -390,10 +459,36 @@
                 location.reload();
             }
         }
+
+        // --- NEW: ORGANIZE ROWS ---
+        function organizeRows() {
+            const container = document.getElementById('solved-container');
+            const rows = Array.from(container.children);
+            
+            // Sort rows based on data-order attribute (1, 2, 3, 4)
+            rows.sort((a, b) => a.dataset.order - b.dataset.order);
+
+            // Clear container
+            container.innerHTML = '';
+
+            // Re-append in correct order with a slight delay for visual effect
+            rows.forEach((row, index) => {
+                container.appendChild(row);
+                // Reset animation to make it look like they are settling in
+                row.style.animation = 'none';
+                row.offsetHeight; /* trigger reflow */
+                row.style.animation = `fadeIn 0.5s ease forwards ${index * 0.2}s`;
+            });
+
+            // Show Modal after rows are organized
+            setTimeout(() => {
+                document.getElementById('valentineModal').style.display = 'flex';
+            }, 1500);
+        }
         
         function acceptProposal() {
-            const modal = document.getElementById('valentineModal');
-            modal.innerHTML = '<h1>💖 YAY! 💖</h1><p>Happy Valentine\'s Day!</p>';
+            const modalContent = document.querySelector('.modal-content');
+            modalContent.innerHTML = '<h1 style="font-size:50px">💖 YAY! 💖</h1><p style="font-size:20px">Happy Valentine\'s Day!</p>';
         }
 
         // --- RUNAWAY BUTTON LOGIC ---
@@ -408,13 +503,29 @@
         function moveButton() {
             const maxX = window.innerWidth - noBtn.offsetWidth - 20;
             const maxY = window.innerHeight - noBtn.offsetHeight - 20;
-
             const randomX = Math.random() * maxX;
             const randomY = Math.random() * maxY;
 
             noBtn.style.position = 'fixed';
             noBtn.style.left = randomX + 'px';
             noBtn.style.top = randomY + 'px';
+        }
+
+        // --- FLOATING HEARTS BACKGROUND ---
+        function createFallingHearts() {
+            const container = document.getElementById('heartsContainer');
+            const heartCount = 20; // Number of hearts
+
+            for(let i=0; i<heartCount; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'bg-heart';
+                heart.innerHTML = '❤';
+                // Random positioning and animation duration
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.animationDuration = (Math.random() * 3 + 2) + 's'; // 2-5 seconds
+                heart.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(heart);
+            }
         }
 
         initGame();
